@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SPRUT Админ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #050507;
+        --panel: #0d1017;
+        --neon: #39ff14;
+        --text: #edf4ff;
+        --muted: #9aa5b4;
+        --err: #ff5577;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Montserrat", sans-serif;
+        background: radial-gradient(circle at 20% 0%, #151526, var(--bg) 50%);
+        color: var(--text);
+      }
+      .wrap {
+        width: min(1120px, 96vw);
+        margin: 24px auto 36px;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: 34px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.35fr 0.85fr;
+        gap: 16px;
+      }
+      .panel {
+        background: rgba(12, 14, 21, 0.9);
+        border: 1px solid rgba(57, 255, 20, 0.7);
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: 0 0 24px rgba(57, 255, 20, 0.14);
+      }
+      .panel h2 {
+        margin: 0 0 12px;
+        font-size: 19px;
+      }
+      .list {
+        display: grid;
+        gap: 12px;
+      }
+      .item {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        gap: 12px;
+        background: #111520;
+        border: 1px solid #2f3648;
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .item img {
+        width: 130px;
+        height: 130px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid #2e3b59;
+      }
+      .meta {
+        display: grid;
+        gap: 6px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .btn {
+        border: 1px solid rgba(57, 255, 20, 0.72);
+        border-radius: 10px;
+        padding: 9px 12px;
+        background: #0e131a;
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .btn:hover {
+        color: var(--neon);
+        box-shadow: 0 0 16px rgba(57, 255, 20, 0.25);
+      }
+      .btn.reject {
+        border-color: rgba(255, 85, 119, 0.7);
+      }
+      .form {
+        display: grid;
+        gap: 10px;
+      }
+      .form input,
+      .form textarea {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid #333c4f;
+        background: #0f131c;
+        color: var(--text);
+        padding: 10px;
+        font-family: inherit;
+      }
+      .form textarea {
+        min-height: 90px;
+        resize: vertical;
+      }
+      .status {
+        margin-top: 10px;
+        min-height: 20px;
+        font-size: 14px;
+      }
+      .status.ok {
+        color: var(--neon);
+      }
+      .status.err {
+        color: var(--err);
+      }
+      @media (max-width: 960px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .item {
+          grid-template-columns: 1fr;
+        }
+        .item img {
+          width: 100%;
+          height: 220px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>SPRUT ADMIN</h1>
+      <div class="grid">
+        <section class="panel">
+          <h2>Фото на модерации</h2>
+          <div id="pendingList" class="list"></div>
+        </section>
+        <section class="panel">
+          <h2>Добавить маркер</h2>
+          <form id="taskForm" class="form">
+            <input id="title" type="text" placeholder="Название задания" required />
+            <textarea id="description" placeholder="Описание задания" required></textarea>
+            <input id="reward" type="number" min="1" placeholder="Награда SP" required />
+            <input id="lat" type="number" step="any" placeholder="Широта" required />
+            <input id="lon" type="number" step="any" placeholder="Долгота" required />
+            <button class="btn" type="submit">Создать маркер</button>
+          </form>
+          <div id="taskStatus" class="status"></div>
+        </section>
+      </div>
+    </main>
+
+    <script src="./script.js"></script>
+    <script>
+      const API_BASE = window.SPRUT_API_BASE || "http://127.0.0.1:8000";
+      const pendingList = document.getElementById("pendingList");
+      const taskForm = document.getElementById("taskForm");
+      const taskStatus = document.getElementById("taskStatus");
+
+      function setTaskStatus(text, isError = false) {
+        taskStatus.className = `status ${isError ? "err" : "ok"}`;
+        taskStatus.textContent = text;
+      }
+
+      async function loadPending() {
+        pendingList.innerHTML = "";
+        try {
+          const res = await fetch(`${API_BASE}/admin/pending-submissions`);
+          const list = await res.json();
+          if (!res.ok) {
+            pendingList.innerHTML = `<div class="muted">Ошибка загрузки</div>`;
+            return;
+          }
+          if (!Array.isArray(list) || list.length === 0) {
+            pendingList.innerHTML = `<div class="muted">Нет отчётов в статусе pending</div>`;
+            return;
+          }
+          list.forEach((item) => {
+            const card = document.createElement("article");
+            card.className = "item";
+            const safeTitle = String(item.task_title || "");
+            const safeName = String(item.submitter_name || "");
+            const safePath = String(item.photo_path || "");
+            card.innerHTML = `
+              <img src="${API_BASE}${safePath}" alt="Отчёт">
+              <div class="meta">
+                <strong>${safeTitle}</strong>
+                <div>Пользователь: ${safeName}</div>
+                <div>Награда: ${item.reward_sp} SP</div>
+                <div class="muted">${safePath}</div>
+                <div class="actions">
+                  <button class="btn approve" data-id="${item.id}" type="button">Approve</button>
+                  <button class="btn reject" data-id="${item.id}" type="button">Reject</button>
+                </div>
+              </div>
+            `;
+            pendingList.appendChild(card);
+          });
+        } catch {
+          pendingList.innerHTML = `<div class="muted">Сервер недоступен</div>`;
+        }
+      }
+
+      pendingList.addEventListener("click", async (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement)) {
+          return;
+        }
+        const id = target.getAttribute("data-id");
+        if (!id) {
+          return;
+        }
+        if (target.classList.contains("approve")) {
+          await fetch(`${API_BASE}/admin/submissions/${id}/approve`, { method: "POST" });
+          await loadPending();
+          return;
+        }
+        if (target.classList.contains("reject")) {
+          await fetch(`${API_BASE}/admin/submissions/${id}/reject`, { method: "POST" });
+          await loadPending();
+        }
+      });
+
+      taskForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        setTaskStatus("", false);
+        const payload = {
+          title: document.getElementById("title").value.trim(),
+          description: document.getElementById("description").value.trim(),
+          reward_sp: Number(document.getElementById("reward").value),
+          lat: Number(document.getElementById("lat").value),
+          lon: Number(document.getElementById("lon").value)
+        };
+        if (!payload.title || !payload.description) {
+          setTaskStatus("Заполните поля задания", true);
+          return;
+        }
+        if (!Number.isFinite(payload.reward_sp) || payload.reward_sp <= 0) {
+          setTaskStatus("Некорректная награда", true);
+          return;
+        }
+        if (!Number.isFinite(payload.lat) || !Number.isFinite(payload.lon)) {
+          setTaskStatus("Некорректные координаты", true);
+          return;
+        }
+        try {
+          const res = await fetch(`${API_BASE}/admin/tasks`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setTaskStatus(data.detail || "Не удалось создать маркер", true);
+            return;
+          }
+          taskForm.reset();
+          setTaskStatus("Маркер создан");
+        } catch {
+          setTaskStatus("Сервер недоступен", true);
+        }
+      });
+
+      loadPending();
+    </script>
+  </body>
+</html>

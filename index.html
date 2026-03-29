@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SPRUT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <header class="hud">
+      <div class="brand">SPRUT</div>
+      <div class="account">
+        <div class="auth-tabs" role="tablist">
+          <button id="tabLogin" class="auth-tab active" type="button" role="tab" aria-selected="true">Вход</button>
+          <button id="tabRegister" class="auth-tab" type="button" role="tab" aria-selected="false">Регистрация</button>
+        </div>
+        <form id="loginForm" class="auth-form">
+          <input id="loginEmail" type="email" placeholder="Email" autocomplete="username" required />
+          <input id="loginPassword" type="password" placeholder="Пароль" autocomplete="current-password" required />
+          <button class="btn" type="submit">Войти</button>
+        </form>
+        <form id="registerForm" class="auth-form auth-form-hidden">
+          <input id="regName" type="text" placeholder="Имя" autocomplete="name" required />
+          <input id="regEmail" type="email" placeholder="Email" autocomplete="email" required />
+          <input id="regPassword" type="password" placeholder="Пароль" autocomplete="new-password" required />
+          <button class="btn" type="submit">Зарегистрироваться</button>
+        </form>
+        <div id="authStatus" class="auth-status"></div>
+      </div>
+    </header>
+
+    <div id="uploadModal" class="modal-overlay" aria-hidden="true">
+      <div class="modal">
+        <h2>Загрузить отчёт</h2>
+        <p id="taskInfo">Задание не выбрано</p>
+        <form id="uploadForm">
+          <div class="field">
+            <label for="photoInput">Фото</label>
+            <input id="photoInput" type="file" accept=".jpg,.jpeg,.png,.webp" required />
+          </div>
+          <div class="modal-actions">
+            <button id="cancelBtn" class="btn" type="button">Отмена</button>
+            <button class="btn" type="submit">Отправить</button>
+          </div>
+          <div id="modalStatus" class="status"></div>
+        </form>
+      </div>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="./script.js"></script>
+    <script src="./map.js"></script>
+  </body>
+</html>
